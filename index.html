@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProgresKu - Pelacak Progres Pengembangan Diri</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Smooth fade animation */
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-700">
+
+    <!-- Main App Layout -->
+    <div class="min-h-screen flex flex-col md:flex-row">
+        
+        <!-- Sidebar Navigation (Desktop) -->
+        <aside class="hidden md:flex md:flex-col md:w-64 bg-white border-r border-slate-200 fixed inset-y-0 left-0 z-30">
+            <!-- Brand -->
+            <div class="h-16 flex items-center gap-3 px-6 border-b border-slate-100">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
+                    <i data-lucide="target" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight text-slate-900 leading-none">ProgresKu</h1>
+                    <p class="text-[11px] text-slate-500 mt-0.5 font-medium">Pengembangan Diri</p>
+                </div>
+            </div>
+
+            <!-- Nav Links -->
+            <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-indigo-50 text-indigo-700">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="switchTab('activities')" id="nav-activities" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                    <i data-lucide="list-checks" class="w-4 h-4"></i>
+                    <span>Daftar Kegiatan</span>
+                </button>
+                <button onclick="switchTab('categories')" id="nav-categories" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                    <i data-lucide="tags" class="w-4 h-4"></i>
+                    <span>Kelola Kategori</span>
+                </button>
+            </nav>
+
+            <!-- Cloud Status Footer -->
+            <div class="p-4 border-t border-slate-100">
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
+                    <div class="flex items-center gap-2.5">
+                        <span id="cloud-dot-desktop" class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+                        </span>
+                        <span id="cloud-status-desktop" class="text-xs font-semibold text-slate-700">Menghubungkan...</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">Firebase Cloud Firestore</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Top Header -->
+        <header class="md:hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+                    <i data-lucide="target" class="w-4 h-4"></i>
+                </div>
+                <span class="font-bold text-base text-slate-900">ProgresKu</span>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-200">
+                <span id="cloud-dot-mobile" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                <span id="cloud-status-mobile" class="text-[11px] font-medium text-slate-600">Menghubungkan...</span>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 md:ml-64 pb-24 md:pb-10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+                <!-- ==================== TAB 1: DASHBOARD ==================== -->
+                <section id="tab-dashboard" class="tab-section fade-in space-y-6">
+                    <!-- Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Dashboard Capaian</h2>
+                            <p class="text-sm text-slate-500 mt-1">Pantau perkembangan target pengembangan diri Anda secara real-time.</p>
+                        </div>
+                        <button onclick="openActivityModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm shadow-indigo-200 transition-all">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Tambah Kegiatan</span>
+                        </button>
+                    </div>
+
+                    <!-- KPI Summary Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- Total Kegiatan -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Kegiatan</span>
+                                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                    <i data-lucide="layers" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <p id="kpi-total-activities" class="text-3xl font-bold text-slate-900 mt-3">0</p>
+                            <p class="text-xs text-slate-400 mt-1">Target aktif & selesai</p>
+                        </div>
+
+                        <!-- Rata-rata Progres -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Rata-rata Progres</span>
+                                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                                    <i data-lucide="trending-up" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <p id="kpi-avg-progress" class="text-3xl font-bold text-slate-900 mt-3">0%</p>
+                            <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2">
+                                <div id="kpi-avg-bar" class="bg-blue-600 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Kegiatan Selesai -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kegiatan Selesai</span>
+                                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <p id="kpi-completed-activities" class="text-3xl font-bold text-slate-900 mt-3">0</p>
+                            <p class="text-xs text-slate-400 mt-1">Mencapai 100% progres</p>
+                        </div>
+
+                        <!-- Total Catatan Harian -->
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan Harian</span>
+                                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                                </div>
+                            </div>
+                            <p id="kpi-total-logs" class="text-3xl font-bold text-slate-900 mt-3">0</p>
+                            <p class="text-xs text-slate-400 mt-1">Total entri progres tercatat</p>
+                        </div>
+                    </div>
+
+                    <!-- Charts Row 1: Bar Chart & Doughnut Chart -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Bar Chart: Progres Kegiatan -->
+                        <div class="lg:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900">Progres Setiap Kegiatan</h3>
+                                    <p class="text-xs text-slate-500">Persentase capaian masing-masing target (%)</p>
+                                </div>
+                            </div>
+                            <div class="relative flex-1 min-h-[260px] w-full">
+                                <canvas id="barChart"></canvas>
+                                <div id="barChartEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-sm">
+                                    <i data-lucide="bar-chart-3" class="w-8 h-8 mb-2 opacity-40"></i>
+                                    <span>Belum ada data kegiatan</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Doughnut Chart: Distribusi Kategori -->
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col">
+                            <div class="mb-4">
+                                <h3 class="text-base font-bold text-slate-900">Distribusi Kategori</h3>
+                                <p class="text-xs text-slate-500">Jumlah kegiatan per jenis pengembangan</p>
+                            </div>
+                            <div class="relative flex-1 min-h-[240px] w-full flex items-center justify-center">
+                                <canvas id="doughnutChart"></canvas>
+                                <div id="doughnutChartEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-sm">
+                                    <i data-lucide="pie-chart" class="w-8 h-8 mb-2 opacity-40"></i>
+                                    <span>Belum ada data kategori</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Row 2: Line Chart & Upcoming Deadlines -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Line Chart: Aktivitas 7 Hari Terakhir -->
+                        <div class="lg:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col">
+                            <div class="mb-4">
+                                <h3 class="text-base font-bold text-slate-900">Aktivitas Progres Harian (7 Hari Terakhir)</h3>
+                                <p class="text-xs text-slate-500">Jumlah catatan progres yang diinput setiap hari</p>
+                            </div>
+                            <div class="relative flex-1 min-h-[240px] w-full">
+                                <canvas id="lineChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Upcoming Deadlines -->
+                        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm flex flex-col">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="text-base font-bold text-slate-900">Tenggat Terdekat</h3>
+                                    <p class="text-xs text-slate-500">Kegiatan aktif yang segera berakhir</p>
+                                </div>
+                                <i data-lucide="clock" class="w-4 h-4 text-slate-400"></i>
+                            </div>
+                            <div id="upcoming-deadlines-list" class="space-y-3 flex-1 overflow-y-auto max-h-[260px] pr-1">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TAB 2: DAFTAR KEGIATAN ==================== -->
+                <section id="tab-activities" class="tab-section hidden fade-in space-y-6">
+                    <!-- Header -->
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Daftar Kegiatan</h2>
+                            <p class="text-sm text-slate-500 mt-1">Kelola target pengembangan diri dan catat progres harian Anda.</p>
+                        </div>
+                        <button onclick="openActivityModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm shadow-indigo-200 transition-all">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Tambah Kegiatan</span>
+                        </button>
+                    </div>
+
+                    <!-- Filter & Search Bar -->
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row gap-3">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="search-activity" oninput="renderActivities()" placeholder="Cari nama kegiatan..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all">
+                        </div>
+                        <div class="sm:w-64">
+                            <select id="filter-category" onchange="renderActivities()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all">
+                                <option value="all">Semua Jenis Pengembangan</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Activities Grid -->
+                    <div id="activities-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                        <!-- Populated via JS -->
+                    </div>
+                </section>
+
+                <!-- ==================== TAB 3: KELOLA KATEGORI ==================== -->
+                <section id="tab-categories" class="tab-section hidden fade-in space-y-6">
+                    <!-- Header -->
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Kelola Jenis Pengembangan Diri</h2>
+                        <p class="text-sm text-slate-500 mt-1">Tambah atau hapus kategori secara dinamis. Perubahan langsung diterapkan di seluruh aplikasi.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Form Tambah Kategori -->
+                        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm h-fit">
+                            <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                                <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-600"></i>
+                                Tambah Kategori Baru
+                            </h3>
+                            <form id="category-form" onsubmit="handleAddCategory(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Jenis Pengembangan</label>
+                                    <input type="text" id="cat-name" required placeholder="Contoh: Karier & Skill, Kesehatan..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-2">Pilih Warna Badge</label>
+                                    <div id="color-picker" class="grid grid-cols-6 gap-2">
+                                        <!-- Color swatches rendered by JS -->
+                                    </div>
+                                    <input type="hidden" id="cat-color" value="#6366f1">
+                                </div>
+                                <button type="submit" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                                    <i data-lucide="save" class="w-4 h-4"></i>
+                                    <span>Simpan Kategori</span>
+                                </button>
+                            </form>
+
+                            <div class="mt-6 pt-5 border-t border-slate-100">
+                                <p class="text-xs text-slate-500 mb-2.5">Butuh inspirasi cepat?</p>
+                                <button onclick="seedDefaultCategories()" class="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-xl transition-all flex items-center justify-center gap-1.5">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+                                    <span>Tambahkan Kategori Rekomendasi</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Daftar Kategori -->
+                        <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-base font-bold text-slate-900">Daftar Kategori Aktif</h3>
+                                <span id="category-count-badge" class="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full">0 Kategori</span>
+                            </div>
+                            <div id="categories-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+
+        <!-- Mobile Bottom Navigation -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex justify-around items-center h-16 px-2">
+            <button onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="mob-nav-btn flex flex-col items-center justify-center w-full h-full text-indigo-600">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium mt-1">Dashboard</span>
+            </button>
+            <button onclick="switchTab('activities')" id="mob-nav-activities" class="mob-nav-btn flex flex-col items-center justify-center w-full h-full text-slate-500">
+                <i data-lucide="list-checks" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium mt-1">Kegiatan</span>
+            </button>
+            <button onclick="switchTab('categories')" id="mob-nav-categories" class="mob-nav-btn flex flex-col items-center justify-center w-full h-full text-slate-500">
+                <i data-lucide="tags" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium mt-1">Kategori</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ==================== MODAL: TAMBAH KEGIATAN ==================== -->
+    <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl fade-in">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-lg font-bold text-slate-900">Tambah Kegiatan Baru</h3>
+                <button onclick="closeActivityModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="activity-form" onsubmit="handleAddActivity(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Kegiatan / Target</label>
+                    <input type="text" id="act-name" required placeholder="Contoh: Belajar Bahasa Inggris 30 Menit" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Pengembangan Diri</label>
+                    <select id="act-category" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        <option value="">Pilih kategori...</option>
+                    </select>
+                    <p id="no-cat-warning" class="hidden text-xs text-amber-600 mt-1.5">Belum ada kategori. Silakan tambah di menu Kelola Kategori terlebih dahulu.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Mulai</label>
+                        <input type="date" id="act-start" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Selesai</label>
+                        <input type="date" id="act-end" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2.5 pt-3">
+                    <button type="button" onclick="closeActivityModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">Simpan Kegiatan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: PROGRES HARIAN (DAILY LOG) ==================== -->
+    <div id="log-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl fade-in overflow-hidden">
+            <!-- Header -->
+            <div class="p-5 sm:p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+                <div>
+                    <span id="log-modal-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium mb-1.5">Kategori</span>
+                    <h3 id="log-modal-title" class="text-lg font-bold text-slate-900">Nama Kegiatan</h3>
+                    <p id="log-modal-dates" class="text-xs text-slate-500 mt-0.5">Rentang Tanggal</p>
+                </div>
+                <button onclick="closeLogModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-6">
+                <!-- Form Input Progres Harian -->
+                <form id="log-form" onsubmit="handleAddDailyLog(event)" class="bg-slate-50 p-4 rounded-2xl border border-slate-200/70 space-y-4">
+                    <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="edit-3" class="w-4 h-4 text-indigo-600"></i>
+                        Catat Progres Harian
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal</label>
+                            <input type="date" id="log-date" required class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-semibold text-slate-700">Persentase Progres Terbaru</label>
+                                <span id="log-progress-display" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">0%</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <input type="range" id="log-progress-slider" min="0" max="100" value="0" oninput="syncProgressInput(this.value)" class="flex-1 accent-indigo-600 cursor-pointer">
+                                <input type="number" id="log-progress-num" min="0" max="100" value="0" oninput="syncProgressInput(this.value)" class="w-16 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-sm text-center font-semibold focus:outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Aktivitas / Pencapaian Hari Ini</label>
+                        <textarea id="log-note" rows="2" required placeholder="Apa yang sudah Anda selesaikan hari ini?" class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 resize-none"></textarea>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm transition-all flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            <span>Simpan Progres</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Riwayat Progres Harian -->
+                <div>
+                    <h4 class="text-sm font-bold text-slate-800 mb-3 flex items-center justify-between">
+                        <span>Riwayat Catatan Progres</span>
+                        <span id="log-history-count" class="text-xs font-medium text-slate-500">0 catatan</span>
+                    </h4>
+                    <div id="log-history-list" class="space-y-2.5">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: KONFIRMASI HAPUS ==================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl fade-in text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Konfirmasi Hapus</h3>
+            <p id="confirm-message" class="text-sm text-slate-500 mt-1.5 mb-6">Apakah Anda yakin ingin menghapus data ini?</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">Batal</button>
+                <button id="confirm-action-btn" class="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 transition-colors">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== FIREBASE & APP LOGIC ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+        import { getFirestore, collection, addDoc, deleteDoc, doc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Konfigurasi Firebase Proyek Pengguna
+        const firebaseConfig = {
+            apiKey: "AIzaSyC8NjEIDit6dDiY4m2561zXlo6-6-dfa5E",
+            authDomain: "project-tracker-d6a83.firebaseapp.com",
+            projectId: "project-tracker-d6a83",
+            storageBucket: "project-tracker-d6a83.firebasestorage.app",
+            messagingSenderId: "713200189057",
+            appId: "1:713200189057:web:ac13492e0323b789f51780",
+            measurementId: "G-YKNLZWGWKP"
+        };
+
+        // Inisialisasi Firebase
+        const app = initializeApp(firebaseConfig);
+        let analytics = null;
+        try {
+            analytics = getAnalytics(app);
+        } catch (e) {
+            console.warn("Analytics skipped:", e);
+        }
+        const db = getFirestore(app);
+
+        // App State
+        let categories = [];
+        let activities = [];
+        let dailyLogs = [];
+        let activeActivityIdForLog = null;
+
+        // Chart Instances
+        let barChartInstance = null;
+        let doughnutChartInstance = null;
+        let lineChartInstance = null;
+
+        // Available Badge Colors
+        const COLOR_PALETTE = [
+            '#6366f1', // Indigo
+            '#3b82f6', // Blue
+            '#0ea5e9', // Sky
+            '#10b981', // Emerald
+            '#14b8a6', // Teal
+            '#84cc16', // Lime
+            '#eab308', // Yellow
+            '#f97316', // Orange
+            '#ef4444', // Red
+            '#ec4899', // Pink
+            '#a855f7', // Purple
+            '#64748b'  // Slate
+        ];
+
+        // ==================== INITIALIZATION ====================
+        function initColorPicker() {
+            const container = document.getElementById('color-picker');
+            container.innerHTML = COLOR_PALETTE.map((color, idx) => `
+                <button type="button" onclick="selectCategoryColor('${color}')" data-color="${color}"
+                    class="color-swatch w-8 h-8 rounded-full transition-transform hover:scale-110 focus:outline-none ${idx === 0 ? 'ring-2 ring-offset-2 ring-slate-800 scale-110' : ''}"
+                    style="background-color: ${color};" title="${color}">
+                </button>
+            `).join('');
+        }
+
+        window.selectCategoryColor = function(color) {
+            document.getElementById('cat-color').value = color;
+            document.querySelectorAll('.color-swatch').forEach(btn => {
+                if (btn.dataset.color === color) {
+                    btn.classList.add('ring-2', 'ring-offset-2', 'ring-slate-800', 'scale-110');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-800', 'scale-110');
+                }
+            });
+        };
+
+        function updateCloudStatus(status, isOnline) {
+            const dotDesktop = document.getElementById('cloud-dot-desktop');
+            const textDesktop = document.getElementById('cloud-status-desktop');
+            const dotMobile = document.getElementById('cloud-dot-mobile');
+            const textMobile = document.getElementById('cloud-status-mobile');
+
+            textDesktop.textContent = status;
+            textMobile.textContent = status;
+
+            if (isOnline) {
+                dotDesktop.innerHTML = `
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>`;
+                dotMobile.className = "w-2 h-2 rounded-full bg-emerald-500";
+            } else {
+                dotDesktop.innerHTML = `<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>`;
+                dotMobile.className = "w-2 h-2 rounded-full bg-rose-500";
+            }
+        }
+
+        function handleFirestoreError(error, contextMessage) {
+            console.error(contextMessage, error);
+            if (error.code === 'permission-denied') {
+                updateCloudStatus('Akses Ditolak (Rules)', false);
+                showToast('Izin Firestore ditolak! Pastikan Firestore Rules mengizinkan akses baca/tulis.', 'error');
+            } else {
+                updateCloudStatus('Gangguan Koneksi', false);
+                showToast(`${contextMessage} (${error.message || 'Error'})`, 'error');
+            }
+        }
+
+        // ==================== FIRESTORE REAL-TIME LISTENERS ====================
+        function setupRealtimeListeners() {
+            try {
+                // 1. Categories Listener
+                const qCategories = query(collection(db, 'categories'), orderBy('createdAt', 'asc'));
+                onSnapshot(qCategories, (snapshot) => {
+                    categories = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    updateCloudStatus('Tersinkronisasi Cloud', true);
+                    renderAll();
+                }, (error) => {
+                    handleFirestoreError(error, 'Gagal memuat kategori dari cloud.');
+                });
+
+                // 2. Activities Listener
+                const qActivities = query(collection(db, 'activities'), orderBy('createdAt', 'desc'));
+                onSnapshot(qActivities, (snapshot) => {
+                    activities = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    updateCloudStatus('Tersinkronisasi Cloud', true);
+                    renderAll();
+                }, (error) => {
+                    handleFirestoreError(error, 'Gagal memuat kegiatan dari cloud.');
+                });
+
+                // 3. Daily Logs Listener
+                const qLogs = query(collection(db, 'daily_logs'), orderBy('createdAt', 'desc'));
+                onSnapshot(qLogs, (snapshot) => {
+                    dailyLogs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    dailyLogs.sort((a, b) => {
+                        if (b.date !== a.date) return (b.date || '').localeCompare(a.date || '');
+                        const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : (a.createdAt || 0);
+                        const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : (b.createdAt || 0);
+                        return timeB - timeA;
+                    });
+                    updateCloudStatus('Tersinkronisasi Cloud', true);
+                    renderAll();
+                    if (activeActivityIdForLog) {
+                        renderLogHistoryModal(activeActivityIdForLog);
+                    }
+                }, (error) => {
+                    handleFirestoreError(error, 'Gagal memuat catatan harian dari cloud.');
+                });
+            } catch (error) {
+                handleFirestoreError(error, 'Gagal menghubungkan listener Firestore.');
+            }
+        }
+
+        // ==================== CRUD: CATEGORIES ====================
+        window.handleAddCategory = async function(e) {
+            e.preventDefault();
+
+            const nameInput = document.getElementById('cat-name');
+            const colorInput = document.getElementById('cat-color');
+            const name = nameInput.value.trim();
+            const color = colorInput.value;
+
+            if (!name) return;
+
+            try {
+                await addDoc(collection(db, 'categories'), {
+                    name,
+                    color,
+                    createdAt: serverTimestamp()
+                });
+                nameInput.value = '';
+                showToast(`Kategori "${name}" berhasil ditambahkan!`, 'success');
+            } catch (err) {
+                handleFirestoreError(err, 'Gagal menambahkan kategori.');
+            }
+        };
+
+        window.seedDefaultCategories = async function() {
+            const defaults = [
+                { name: 'Karier & Skill', color: '#6366f1' },
+                { name: 'Kesehatan & Kebugaran', color: '#10b981' },
+                { name: 'Keuangan & Investasi', color: '#f97316' },
+                { name: 'Membaca & Pengetahuan', color: '#3b82f6' }
+            ];
+            const existingNames = new Set(categories.map(c => c.name.toLowerCase()));
+            let added = 0;
+
+            try {
+                for (const item of defaults) {
+                    if (!existingNames.has(item.name.toLowerCase())) {
+                        await addDoc(collection(db, 'categories'), {
+                            name: item.name,
+                            color: item.color,
+                            createdAt: serverTimestamp()
+                        });
+                        added++;
+                    }
+                }
+                if (added > 0) {
+                    showToast(`${added} kategori rekomendasi ditambahkan!`, 'success');
+                } else {
+                    showToast('Semua kategori rekomendasi sudah ada.', 'info');
+                }
+            } catch (err) {
+                handleFirestoreError(err, 'Gagal menambahkan kategori rekomendasi.');
+            }
+        };
+
+        window.confirmDeleteCategory = function(catId, catName) {
+            openConfirmModal(
+                'Hapus Kategori?',
+                `Kategori "${catName}" akan dihapus. Kegiatan yang menggunakan kategori ini tetap ada namun tanpa label kategori.`,
+                async () => {
+                    try {
+                        await deleteDoc(doc(db, 'categories', catId));
+                        showToast(`Kategori "${catName}" dihapus.`, 'success');
+                    } catch (err) {
+                        handleFirestoreError(err, 'Gagal menghapus kategori.');
+                    }
+                }
+            );
+        };
+
+        // ==================== CRUD: ACTIVITIES ====================
+        window.openActivityModal = function() {
+            const modal = document.getElementById('activity-modal');
+            const today = getTodayString();
+            const nextWeek = new Date();
+            nextWeek.setDate(nextWeek.getDate() + 14);
+            
+            document.getElementById('act-start').value = today;
+            document.getElementById('act-end').value = nextWeek.toISOString().split('T')[0];
+            
+            const noCatWarning = document.getElementById('no-cat-warning');
+            if (categories.length === 0) {
+                noCatWarning.classList.remove('hidden');
+            } else {
+                noCatWarning.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeActivityModal = function() {
+            const modal = document.getElementById('activity-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('activity-form').reset();
+        };
+
+        window.handleAddActivity = async function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('act-name').value.trim();
+            const categoryId = document.getElementById('act-category').value;
+            const startDate = document.getElementById('act-start').value;
+            const endDate = document.getElementById('act-end').value;
+
+            if (!name || !categoryId || !startDate || !endDate) {
+                return showToast('Mohon lengkapi semua data kegiatan.', 'error');
+            }
+            if (endDate < startDate) {
+                return showToast('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.', 'error');
+            }
+
+            try {
+                await addDoc(collection(db, 'activities'), {
+                    name,
+                    categoryId,
+                    startDate,
+                    endDate,
+                    progress: 0,
+                    createdAt: serverTimestamp()
+                });
+                closeActivityModal();
+                showToast(`Kegiatan "${name}" berhasil ditambahkan!`, 'success');
+            } catch (err) {
+                handleFirestoreError(err, 'Gagal menyimpan kegiatan.');
+            }
+        };
+
+        window.confirmDeleteActivity = function(actId, actName) {
+            openConfirmModal(
+                'Hapus Kegiatan?',
+                `Kegiatan "${actName}" beserta seluruh catatan progres hariannya akan dihapus permanen.`,
+                async () => {
+                    try {
+                        // Delete activity
+                        await deleteDoc(doc(db, 'activities', actId));
+                        // Delete associated daily logs
+                        const relatedLogs = dailyLogs.filter(l => l.activityId === actId);
+                        for (const log of relatedLogs) {
+                            await deleteDoc(doc(db, 'daily_logs', log.id));
+                        }
+                        showToast(`Kegiatan "${actName}" berhasil dihapus.`, 'success');
+                    } catch (err) {
+                        handleFirestoreError(err, 'Gagal menghapus kegiatan.');
+                    }
+                }
+            );
+        };
+
+        // ==================== CRUD: DAILY LOGS ====================
+        window.openLogModal = function(activityId) {
+            const act = activities.find(a => a.id === activityId);
+            if (!act) return;
+
+            activeActivityIdForLog = activityId;
+            const cat = categories.find(c => c.id === act.categoryId);
+
+            const badge = document.getElementById('log-modal-badge');
+            badge.textContent = cat ? cat.name : 'Tanpa Kategori';
+            badge.style.backgroundColor = cat ? `${cat.color}18` : '#f1f5f9';
+            badge.style.color = cat ? cat.color : '#64748b';
+
+            document.getElementById('log-modal-title').textContent = act.name;
+            document.getElementById('log-modal-dates').textContent = `${formatDateID(act.startDate)} — ${formatDateID(act.endDate)}`;
+            
+            document.getElementById('log-date').value = getTodayString();
+            document.getElementById('log-note').value = '';
+            syncProgressInput(act.progress || 0);
+
+            renderLogHistoryModal(activityId);
+
+            const modal = document.getElementById('log-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeLogModal = function() {
+            activeActivityIdForLog = null;
+            const modal = document.getElementById('log-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.syncProgressInput = function(val) {
+            let num = parseInt(val, 10);
+            if (isNaN(num)) num = 0;
+            if (num < 0) num = 0;
+            if (num > 100) num = 100;
+            document.getElementById('log-progress-slider').value = num;
+            document.getElementById('log-progress-num').value = num;
+            document.getElementById('log-progress-display').textContent = `${num}%`;
+        };
+
+        window.handleAddDailyLog = async function(e) {
+            e.preventDefault();
+            if (!activeActivityIdForLog) return;
+
+            const date = document.getElementById('log-date').value;
+            const note = document.getElementById('log-note').value.trim();
+            const progress = parseInt(document.getElementById('log-progress-num').value, 10) || 0;
+
+            if (!date || !note) return;
+
+            try {
+                // 1. Add daily log
+                await addDoc(collection(db, 'daily_logs'), {
+                    activityId: activeActivityIdForLog,
+                    date,
+                    note,
+                    progress,
+                    createdAt: serverTimestamp()
+                });
+
+                // 2. Update parent activity progress
+                await updateDoc(doc(db, 'activities', activeActivityIdForLog), {
+                    progress
+                });
+
+                document.getElementById('log-note').value = '';
+                showToast('Progres harian berhasil dicatat!', 'success');
+            } catch (err) {
+                handleFirestoreError(err, 'Gagal menyimpan progres harian.');
+            }
+        };
+
+        window.confirmDeleteLog = function(logId) {
+            openConfirmModal(
+                'Hapus Catatan Progres?',
+                'Catatan progres harian ini akan dihapus dari riwayat.',
+                async () => {
+                    try {
+                        await deleteDoc(doc(db, 'daily_logs', logId));
+                        showToast('Catatan progres dihapus.', 'success');
+                    } catch (err) {
+                        handleFirestoreError(err, 'Gagal menghapus catatan.');
+                    }
+                }
+            );
+        };
+
+        // ==================== RENDERING FUNCTIONS ====================
+        function renderAll() {
+            populateCategoryDropdowns();
+            renderCategoriesList();
+            renderActivities();
+            renderDashboard();
+            lucide.createIcons();
+        }
+
+        function populateCategoryDropdowns() {
+            // Dropdown in Add Activity Modal
+            const actCatSelect = document.getElementById('act-category');
+            const currentActVal = actCatSelect.value;
+            actCatSelect.innerHTML = `<option value="">Pilih kategori...</option>` +
+                categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+            if (categories.some(c => c.id === currentActVal)) {
+                actCatSelect.value = currentActVal;
+            }
+
+            // Filter Dropdown in Activities Tab
+            const filterSelect = document.getElementById('filter-category');
+            const currentFilterVal = filterSelect.value;
+            filterSelect.innerHTML = `<option value="all">Semua Jenis Pengembangan</option>` +
+                categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+            if (currentFilterVal === 'all' || categories.some(c => c.id === currentFilterVal)) {
+                filterSelect.value = currentFilterVal;
+            }
+        }
+
+        function renderCategoriesList() {
+            const container = document.getElementById('categories-list');
+            document.getElementById('category-count-badge').textContent = `${categories.length} Kategori`;
+
+            if (categories.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-10 text-center text-slate-400">
+                        <i data-lucide="tags" class="w-10 h-10 mx-auto mb-2 opacity-40"></i>
+                        <p class="text-sm font-medium text-slate-600">Belum ada jenis pengembangan diri</p>
+                        <p class="text-xs mt-1">Tambahkan kategori baru di formulir sebelah kiri.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = categories.map(cat => {
+                const count = activities.filter(a => a.categoryId === cat.id).length;
+                return `
+                    <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${cat.color};"></span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(cat.name)}</p>
+                                <p class="text-xs text-slate-400">${count} kegiatan</p>
+                            </div>
+                        </div>
+                        <button onclick="confirmDeleteCategory('${cat.id}', '${escapeHtml(cat.name)}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Hapus Kategori">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.renderActivities = function() {
+            const container = document.getElementById('activities-grid');
+            const searchQuery = document.getElementById('search-activity').value.toLowerCase().trim();
+            const filterCat = document.getElementById('filter-category').value;
+
+            const filtered = activities.filter(act => {
+                const matchSearch = act.name.toLowerCase().includes(searchQuery);
+                const matchCat = filterCat === 'all' || act.categoryId === filterCat;
+                return matchSearch && matchCat;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-800">Belum ada kegiatan ditemukan</h3>
+                        <p class="text-sm text-slate-500 mt-1 mb-4">Mulai tambahkan target pengembangan diri Anda sekarang.</p>
+                        <button onclick="openActivityModal()" class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl transition-colors">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            Tambah Kegiatan
+                        </button>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = filtered.map(act => {
+                const cat = categories.find(c => c.id === act.categoryId);
+                const catName = cat ? cat.name : 'Tanpa Kategori';
+                const catColor = cat ? cat.color : '#64748b';
+                const progress = act.progress || 0;
+                const deadlineInfo = getDeadlineStatus(act.endDate, progress);
+                const logCount = dailyLogs.filter(l => l.activityId === act.id).length;
+
+                return `
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                        <div>
+                            <!-- Top Row: Badge & Delete -->
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold" style="background-color: ${catColor}18; color: ${catColor};">
+                                    <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${catColor};"></span>
+                                    ${escapeHtml(catName)}
+                                </span>
+                                <button onclick="confirmDeleteActivity('${act.id}', '${escapeHtml(act.name)}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Hapus Kegiatan">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            <!-- Title -->
+                            <h3 class="text-base font-bold text-slate-900 leading-snug mb-2">${escapeHtml(act.name)}</h3>
+
+                            <!-- Dates & Deadline Badge -->
+                            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-4">
+                                <span class="inline-flex items-center gap-1">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                                    ${formatDateID(act.startDate)} - ${formatDateID(act.endDate)}
+                                </span>
+                            </div>
+
+                            <div class="mb-4">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium ${deadlineInfo.classes}">
+                                    <i data-lucide="${deadlineInfo.icon}" class="w-3.5 h-3.5"></i>
+                                    ${deadlineInfo.text}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Progress & Action -->
+                        <div class="pt-4 border-t border-slate-100">
+                            <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+                                <span class="text-slate-600">Capaian Progres</span>
+                                <span class="${progress === 100 ? 'text-emerald-600' : 'text-indigo-600'}">${progress}%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2 mb-4 overflow-hidden">
+                                <div class="h-2 rounded-full transition-all duration-500 ${progress === 100 ? 'bg-emerald-500' : 'bg-indigo-600'}" style="width: ${progress}%"></div>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs text-slate-400">${logCount} catatan harian</span>
+                                <button onclick="openLogModal('${act.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-xl transition-colors">
+                                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                                    Catat Progres
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        };
+
+        function renderLogHistoryModal(activityId) {
+            const list = document.getElementById('log-history-list');
+            const logs = dailyLogs.filter(l => l.activityId === activityId);
+            document.getElementById('log-history-count').textContent = `${logs.length} catatan`;
+
+            if (logs.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-400 text-xs">
+                        Belum ada catatan progres harian untuk kegiatan ini.
+                    </div>`;
+                return;
+            }
+
+            list.innerHTML = logs.map(log => `
+                <div class="p-3.5 rounded-xl border border-slate-200/80 bg-white flex items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold text-slate-700">${formatDateID(log.date)}</span>
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-600">${log.progress}%</span>
+                        </div>
+                        <p class="text-sm text-slate-600 leading-relaxed">${escapeHtml(log.note)}</p>
+                    </div>
+                    <button onclick="confirmDeleteLog('${log.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors shrink-0" title="Hapus Catatan">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // ==================== DASHBOARD & CHARTS ====================
+        function renderDashboard() {
+            // 1. KPIs
+            const totalAct = activities.length;
+            const completedAct = activities.filter(a => (a.progress || 0) >= 100).length;
+            const avgProgress = totalAct > 0
+                ? Math.round(activities.reduce((sum, a) => sum + (a.progress || 0), 0) / totalAct)
+                : 0;
+            const totalLogs = dailyLogs.length;
+
+            document.getElementById('kpi-total-activities').textContent = totalAct;
+            document.getElementById('kpi-avg-progress').textContent = `${avgProgress}%`;
+            document.getElementById('kpi-avg-bar').style.width = `${avgProgress}%`;
+            document.getElementById('kpi-completed-activities').textContent = completedAct;
+            document.getElementById('kpi-total-logs').textContent = totalLogs;
+
+            // 2. Charts
+            renderBarChart();
+            renderDoughnutChart();
+            renderLineChart();
+
+            // 3. Upcoming Deadlines
+            renderUpcomingDeadlines();
+        }
+
+        function renderBarChart() {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            const emptyState = document.getElementById('barChartEmpty');
+
+            if (activities.length === 0) {
+                emptyState.classList.remove('hidden');
+                if (barChartInstance) { barChartInstance.destroy(); barChartInstance = null; }
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const labels = activities.map(a => a.name.length > 18 ? a.name.slice(0, 18) + '...' : a.name);
+            const data = activities.map(a => a.progress || 0);
+            const colors = activities.map(a => {
+                const cat = categories.find(c => c.id === a.categoryId);
+                return cat ? cat.color : '#6366f1';
+            });
+
+            if (barChartInstance) barChartInstance.destroy();
+            barChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Progres (%)',
+                        data,
+                        backgroundColor: colors,
+                        borderRadius: 8,
+                        maxBarThickness: 40
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { callback: val => val + '%' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderDoughnutChart() {
+            const ctx = document.getElementById('doughnutChart').getContext('2d');
+            const emptyState = document.getElementById('doughnutChartEmpty');
+
+            const counts = {};
+            activities.forEach(a => {
+                const key = a.categoryId || 'uncategorized';
+                counts[key] = (counts[key] || 0) + 1;
+            });
+
+            const keys = Object.keys(counts);
+            if (keys.length === 0) {
+                emptyState.classList.remove('hidden');
+                if (doughnutChartInstance) { doughnutChartInstance.destroy(); doughnutChartInstance = null; }
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const labels = [];
+            const data = [];
+            const colors = [];
+
+            keys.forEach(key => {
+                const cat = categories.find(c => c.id === key);
+                labels.push(cat ? cat.name : 'Tanpa Kategori');
+                data.push(counts[key]);
+                colors.push(cat ? cat.color : '#94a3b8');
+            });
+
+            if (doughnutChartInstance) doughnutChartInstance.destroy();
+            doughnutChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels,
+                    datasets: [{
+                        data,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 12, padding: 14, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderLineChart() {
+            const ctx = document.getElementById('lineChart').getContext('2d');
+            
+            // Build last 7 days array
+            const days = [];
+            const labels = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const iso = d.toISOString().split('T')[0];
+                days.push(iso);
+                labels.push(d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }));
+            }
+
+            const counts = days.map(dayStr => dailyLogs.filter(l => l.date === dayStr).length);
+
+            if (lineChartInstance) lineChartInstance.destroy();
+            lineChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Catatan Harian',
+                        data: counts,
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        fill: true,
+                        tension: 0.35,
+                        pointBackgroundColor: '#4f46e5',
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1, precision: 0 },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderUpcomingDeadlines() {
+            const container = document.getElementById('upcoming-deadlines-list');
+            const active = activities
+                .filter(a => (a.progress || 0) < 100 && a.endDate)
+                .sort((a, b) => a.endDate.localeCompare(b.endDate))
+                .slice(0, 5);
+
+            if (active.length === 0) {
+                container.innerHTML = `
+                    <div class="py-8 text-center text-slate-400 text-xs">
+                        Tidak ada tenggat waktu aktif saat ini.
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = active.map(act => {
+                const info = getDeadlineStatus(act.endDate, act.progress || 0);
+                return `
+                    <div onclick="openLogModal('${act.id}')" class="p-3 rounded-xl border border-slate-100 hover:border-indigo-200 hover:bg-indigo-50/30 cursor-pointer transition-all">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(act.name)}</p>
+                            <span class="text-xs font-bold text-indigo-600 shrink-0">${act.progress || 0}%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-slate-400">Tenggat: ${formatDateID(act.endDate)}</span>
+                            <span class="font-medium ${info.textClass}">${info.text}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== NAVIGATION & MODALS ====================
+        window.switchTab = function(tabName) {
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            // Desktop Nav styling
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-50', 'text-indigo-700');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-50');
+            });
+            const activeDesk = document.getElementById(`nav-${tabName}`);
+            if (activeDesk) {
+                activeDesk.classList.add('bg-indigo-50', 'text-indigo-700');
+                activeDesk.classList.remove('text-slate-600', 'hover:bg-slate-50');
+            }
+
+            // Mobile Nav styling
+            document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+                btn.classList.remove('text-indigo-600');
+                btn.classList.add('text-slate-500');
+            });
+            const activeMob = document.getElementById(`mob-nav-${tabName}`);
+            if (activeMob) {
+                activeMob.classList.add('text-indigo-600');
+                activeMob.classList.remove('text-slate-500');
+            }
+
+            if (tabName === 'dashboard') {
+                renderDashboard();
+            }
+        };
+
+        let confirmCallback = null;
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        window.closeConfirmModal = function() {
+            confirmCallback = null;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        document.getElementById('confirm-action-btn').addEventListener('click', async () => {
+            if (confirmCallback) {
+                await confirmCallback();
+            }
+            closeConfirmModal();
+        });
+
+        // ==================== UTILITIES ====================
+        function getTodayString() {
+            const d = new Date();
+            const offset = d.getTimezoneOffset();
+            const local = new Date(d.getTime() - (offset * 60 * 1000));
+            return local.toISOString().split('T')[0];
+        }
+
+        function formatDateID(dateStr) {
+            if (!dateStr) return '-';
+            const [y, m, d] = dateStr.split('-');
+            const date = new Date(y, m - 1, d);
+            return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function getDeadlineStatus(endDateStr, progress) {
+            if (progress >= 100) {
+                return { text: 'Target Tercapai', icon: 'check-circle-2', classes: 'bg-emerald-50 text-emerald-700', textClass: 'text-emerald-600' };
+            }
+            const today = new Date(getTodayString());
+            const end = new Date(endDateStr);
+            const diffDays = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return { text: `Terlewat ${Math.abs(diffDays)} hari`, icon: 'alert-circle', classes: 'bg-rose-50 text-rose-700', textClass: 'text-rose-600' };
+            } else if (diffDays === 0) {
+                return { text: 'Tenggat Hari Ini', icon: 'clock', classes: 'bg-amber-50 text-amber-700', textClass: 'text-amber-600' };
+            } else if (diffDays <= 3) {
+                return { text: `Sisa ${diffDays} hari`, icon: 'clock', classes: 'bg-amber-50 text-amber-700', textClass: 'text-amber-600' };
+            } else {
+                return { text: `Sisa ${diffDays} hari`, icon: 'clock', classes: 'bg-slate-100 text-slate-600', textClass: 'text-slate-500' };
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Start App
+        initColorPicker();
+        lucide.createIcons();
+        setupRealtimeListeners();
+    </script>
+</body>
+</html>
