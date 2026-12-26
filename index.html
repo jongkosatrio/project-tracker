@@ -408,7 +408,7 @@
                 </div>
                 <div class="flex justify-end gap-2.5 pt-3">
                     <button type="button" onclick="closeActivityModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">Batal</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">Simpan Kegiatan</button>
+                    <button type="submit" id="btn-submit-activity" class="px-5 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white shadow-sm transition-colors">Simpan Kegiatan</button>
                 </div>
             </form>
         </div>
@@ -458,7 +458,7 @@
                         <textarea id="log-note" rows="2" required placeholder="Apa yang sudah Anda selesaikan hari ini?" class="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 resize-none"></textarea>
                     </div>
                     <div class="flex justify-end">
-                        <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm transition-all flex items-center gap-2">
+                        <button type="submit" id="btn-submit-log" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-medium rounded-xl shadow-sm transition-all flex items-center gap-2">
                             <i data-lucide="check" class="w-4 h-4"></i>
                             <span>Simpan Progres</span>
                         </button>
@@ -739,18 +739,23 @@
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
         };
 
         window.closeActivityModal = function() {
             const modal = document.getElementById('activity-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
-            document.getElementById('activity-form').reset();
+            document.body.style.overflow = '';
+            const form = document.getElementById('activity-form');
+            if (form) form.reset();
         };
 
         window.handleAddActivity = async function(e) {
             e.preventDefault();
 
+            const form = document.getElementById('activity-form');
+            const submitBtn = document.getElementById('btn-submit-activity');
             const name = document.getElementById('act-name').value.trim();
             const categoryId = document.getElementById('act-category').value;
             const startDate = document.getElementById('act-start').value;
@@ -763,6 +768,11 @@
                 return showToast('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.', 'error');
             }
 
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Menyimpan...';
+            }
+
             try {
                 await addDoc(collection(db, 'activities'), {
                     name,
@@ -772,10 +782,16 @@
                     progress: 0,
                     createdAt: serverTimestamp()
                 });
+                if (form) form.reset();
                 closeActivityModal();
                 showToast(`Kegiatan "${name}" berhasil ditambahkan!`, 'success');
             } catch (err) {
                 handleFirestoreError(err, 'Gagal menyimpan kegiatan.');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Simpan Kegiatan';
+                }
             }
         };
 
@@ -825,6 +841,15 @@
             const modal = document.getElementById('log-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeLogModal = function() {
+            activeActivityIdForLog = null;
+            const modal = document.getElementById('log-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
         };
 
         window.closeLogModal = function() {
@@ -848,11 +873,18 @@
             e.preventDefault();
             if (!activeActivityIdForLog) return;
 
+            const form = document.getElementById('log-form');
+            const submitBtn = document.getElementById('btn-submit-log');
             const date = document.getElementById('log-date').value;
             const note = document.getElementById('log-note').value.trim();
             const progress = parseInt(document.getElementById('log-progress-num').value, 10) || 0;
 
             if (!date || !note) return;
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span>Menyimpan...</span>';
+            }
 
             try {
                 // 1. Add daily log
@@ -869,10 +901,17 @@
                     progress
                 });
 
-                document.getElementById('log-note').value = '';
+                if (form) form.reset();
+                closeLogModal();
                 showToast('Progres harian berhasil dicatat!', 'success');
             } catch (err) {
                 handleFirestoreError(err, 'Gagal menyimpan progres harian.');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>Simpan Progres</span>';
+                    lucide.createIcons();
+                }
             }
         };
 
